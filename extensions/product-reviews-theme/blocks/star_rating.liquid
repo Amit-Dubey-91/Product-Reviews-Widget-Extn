@@ -1,0 +1,27 @@
+{% assign target_product = block.settings.product | default: product %}
+{% if target_product != blank %}
+  {% assign rating_count = target_product.metafields.reviews.rating_count.value | default: 0 | plus: 0 %}
+  {% assign rating_obj = target_product.metafields.reviews.rating.value %}
+  {% assign avg_rating_raw = rating_obj.rating | default: 0 | plus: 0 %}
+  {% assign avg_rating = avg_rating_raw | round %}
+
+  <div class="prw-star-rating-block" aria-label="{% if rating_count > 0 %}{{ avg_rating_raw | round: 1 }} out of 5 stars ({{ rating_count }} {% if rating_count == 1 %}review{% else %}reviews{% endif %}){% else %}No ratings yet{% endif %}">
+    <span style="color:{{ block.settings.colour }}">
+      {% render 'stars', rating: avg_rating %}
+    </span>
+    {% if rating_count > 0 %}
+      <span>{{ avg_rating_raw | round: 1 }} ({{ rating_count }})</span>
+    {% endif %}
+  </div>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Star Rating",
+  "target": "content",
+  "settings": [
+    { "type": "product", "id": "product", "label": "product", "autofill": true },
+    { "type": "color", "id": "colour", "label": "Star Colour", "default": "#f59e0b" }
+  ]
+}
+{% endschema %}

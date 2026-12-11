@@ -1,0 +1,260 @@
+{% if product != blank %}
+  {% assign initial_count = product.metafields.reviews.rating_count.value | default: 0 | plus: 0 %}
+  {% assign initial_rating_obj = product.metafields.reviews.rating.value %}
+  {% assign initial_rating = initial_rating_obj.rating | default: initial_rating_obj | default: 0 | plus: 0 %}
+  {% assign rounded_stars = initial_rating | round %}
+
+  <section
+    id="product-reviews-widget-{{ block.id }}"
+    class="prw-root"
+    data-prw-root
+    data-block-id="{{ block.id }}"
+    data-product-id="{{ product.id }}"
+    data-root-url="{{ routes.root_url }}"
+    data-proxy-path="{{ block.settings.proxy_path | default: '/apps/product-reviews' | escape }}"
+    data-per-page="{{ block.settings.reviews_per_page | default: 5 }}"
+    data-empty-message="{{ block.settings.empty_message | default: 'No reviews yet. Be the first to write a review.' | escape }}"
+    style="
+      --prw-star-color: {{ block.settings.star_color | default: '#f59e0b' }};
+      --prw-heading-color: {{ block.settings.heading_color | default: '#111827' }};
+      --prw-button-bg: {{ block.settings.button_bg_color | default: '#111827' }};
+      --prw-button-text: {{ block.settings.button_text_color | default: '#ffffff' }};
+    "
+    aria-labelledby="prw-heading-{{ block.id }}"
+  >
+    <div class="prw-header">
+      <div class="prw-summary">
+        <h2 id="prw-heading-{{ block.id }}" class="prw-heading">
+          {{ block.settings.heading | default: 'Customer Reviews' | escape }}
+        </h2>
+        <div class="prw-rating-summary" data-prw-summary>
+          <div
+            class="prw-stars"
+            aria-label="{% if initial_count > 0 %}{{ initial_rating }} out of 5 stars{% else %}No ratings yet{% endif %}"
+            data-prw-summary-stars
+          >
+            {% for i in (1..5) %}
+              <span class="prw-star{% if initial_count > 0 and i <= rounded_stars %} is-filled{% endif %}" aria-hidden="true">&#9733;</span>
+            {% endfor %}
+          </div>
+          <span class="prw-rating-value" data-prw-average>
+            {% if initial_count > 0 %}{{ initial_rating | round: 1 }} / 5{% else %}0.0 / 5{% endif %}
+          </span>
+          <span class="prw-review-count" data-prw-count>
+            ({{ initial_count }} {% if initial_count == 1 %}review{% else %}reviews{% endif %})
+          </span>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="prw-button prw-toggle-btn"
+        data-prw-toggle-form
+        aria-expanded="false"
+        aria-controls="prw-form-panel-{{ block.id }}"
+      >
+        Write a review
+      </button>
+    </div>
+
+    <div
+      id="prw-form-panel-{{ block.id }}"
+      class="prw-form-panel"
+      data-prw-form-panel
+      hidden
+    >
+      <h3 class="prw-form-heading">
+        {{ block.settings.form_heading | default: 'Write a review' | escape }}
+      </h3>
+
+      <form class="prw-form" data-prw-form novalidate>
+        <div class="prw-field">
+          <label class="prw-label" for="prw-name-{{ block.id }}">
+            Your name <span aria-hidden="true">*</span>
+          </label>
+          <input
+            id="prw-name-{{ block.id }}"
+            class="prw-input"
+            type="text"
+            name="name"
+            minlength="2"
+            maxlength="80"
+            required
+            autocomplete="name"
+            placeholder="Jane Doe"
+          >
+        </div>
+
+        <div class="prw-field">
+          <span id="prw-rating-label-{{ block.id }}" class="prw-label">
+            Rating <span aria-hidden="true">*</span>
+          </span>
+          <div
+            class="prw-star-picker"
+            role="radiogroup"
+            aria-labelledby="prw-rating-label-{{ block.id }}"
+            data-prw-star-picker
+          >
+            {% for star in (1..5) %}
+              <button
+                type="button"
+                class="prw-star-option"
+                role="radio"
+                aria-checked="false"
+                aria-label="{{ star }} {% if star == 1 %}star{% else %}stars{% endif %}"
+                data-prw-star-value="{{ star }}"
+                tabindex="{% if star == 1 %}0{% else %}-1{% endif %}"
+              >
+                &#9733;
+              </button>
+            {% endfor %}
+          </div>
+          <input type="hidden" name="rating" value="" data-prw-rating-input>
+        </div>
+
+        <div class="prw-field">
+          <label class="prw-label" for="prw-text-{{ block.id }}">
+            Your review <span aria-hidden="true">*</span>
+          </label>
+          <textarea
+            id="prw-text-{{ block.id }}"
+            class="prw-textarea"
+            name="text"
+            rows="4"
+            minlength="10"
+            maxlength="1000"
+            required
+            placeholder="Share what you liked or didn't like about this product..."
+          ></textarea>
+        </div>
+
+        <div class="prw-honeypot" aria-hidden="true">
+          <label for="prw-website-{{ block.id }}">Website</label>
+          <input
+            id="prw-website-{{ block.id }}"
+            type="text"
+            name="website"
+            value=""
+            tabindex="-1"
+            autocomplete="off"
+          >
+        </div>
+
+        <div
+          class="prw-status-message"
+          data-prw-form-status
+          role="status"
+          aria-live="polite"
+          hidden
+        ></div>
+
+        <div class="prw-form-actions">
+          <button type="submit" class="prw-button prw-submit-btn" data-prw-submit>
+            Submit review
+          </button>
+          <button type="button" class="prw-button prw-button-secondary" data-prw-cancel>
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div
+      class="prw-status-message"
+      data-prw-list-status
+      role="status"
+      aria-live="polite"
+      hidden
+    ></div>
+
+    <div class="prw-list-container" data-prw-list-container aria-busy="false">
+      <div class="prw-loading" data-prw-loading hidden>
+        Loading reviews...
+      </div>
+      <div class="prw-empty" data-prw-empty hidden></div>
+      <ul class="prw-list" data-prw-list></ul>
+      <div class="prw-pagination" data-prw-pagination hidden>
+        <button type="button" class="prw-button prw-button-secondary" data-prw-load-more>
+          Load more reviews
+        </button>
+      </div>
+    </div>
+  </section>
+{% elsif request.design_mode %}
+  <div class="prw-root prw-editor-placeholder">
+    <p>Product Reviews Widget: Add this block to a product template to display and collect product reviews.</p>
+  </div>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Product Reviews",
+  "target": "section",
+  "enabled_on": {
+    "templates": ["product"]
+  },
+  "stylesheet": "product-reviews.css",
+  "javascript": "product-reviews.js",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Widget heading",
+      "default": "Customer Reviews"
+    },
+    {
+      "type": "text",
+      "id": "form_heading",
+      "label": "Review form heading",
+      "default": "Write a review"
+    },
+    {
+      "type": "color",
+      "id": "star_color",
+      "label": "Star color",
+      "default": "#f59e0b"
+    },
+    {
+      "type": "color",
+      "id": "heading_color",
+      "label": "Heading color",
+      "default": "#111827"
+    },
+    {
+      "type": "color",
+      "id": "button_bg_color",
+      "label": "Button background color",
+      "default": "#111827"
+    },
+    {
+      "type": "color",
+      "id": "button_text_color",
+      "label": "Button text color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "reviews_per_page",
+      "label": "Reviews per page",
+      "min": 1,
+      "max": 20,
+      "step": 1,
+      "default": 5
+    },
+    {
+      "type": "text",
+      "id": "empty_message",
+      "label": "Empty state message",
+      "default": "No reviews yet. Be the first to write a review."
+    },
+    {
+      "type": "text",
+      "id": "proxy_path",
+      "label": "App Proxy storefront path",
+      "default": "/apps/product-reviews",
+      "info": "Leave as /apps/product-reviews unless customized in Shopify Partner Dashboard."
+    }
+  ]
+}
+{% endschema %}
+
